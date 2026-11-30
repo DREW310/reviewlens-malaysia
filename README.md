@@ -23,19 +23,18 @@ ReviewLens assigns temporary row numbers. Source review IDs and usernames are ne
 
 ```mermaid
 flowchart TB
-    subgraph Training["1. Offline model build"]
+    subgraph Training["1. Model training"]
         direction LR
-        A[Private labelled data] --> B[Group-aware split]
-        B --> C[Compare three models]
+        A[Labelled data] --> B[Grouped split]
+        B --> C[Compare models]
         C --> D[(Saved model)]
     end
 
-    subgraph Application["2. Batch review analysis"]
+    subgraph Application["2. Review analysis"]
         direction LR
-        E[CSV or JSON] --> F[Streamlit]
-        F -->|HTTP| G[FastAPI loads saved model]
-        G --> H[Predictions and summaries]
-        H --> I[Dashboard and CSV]
+        E[CSV / JSON] --> F[Streamlit]
+        F -->|HTTP| G[FastAPI + model]
+        G --> H[Insights + CSV]
     end
 
     Training ~~~ Application
