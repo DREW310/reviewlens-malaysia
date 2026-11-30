@@ -18,8 +18,11 @@ st.set_page_config(page_title="ReviewLens Malaysia", page_icon="🔎", layout="w
 st.markdown(
     """
     <style>
-    .block-container {max-width: 1180px; padding-top: 2rem;}
-    [data-testid="stMetric"] {background: transparent; border: 1px solid #64748b; padding: 0.75rem;}
+    .block-container {
+        max-width: 1120px;
+        padding-top: 2.5rem;
+        padding-bottom: 4rem;
+    }
     </style>
     """,
     unsafe_allow_html=True,
@@ -60,88 +63,164 @@ def prediction_table(rows: list[dict[str, object]]) -> pd.DataFrame:
     return pd.DataFrame(flattened)
 
 
-st.title("ReviewLens Malaysia")
-st.caption("Analyse mobile app feedback, find recurring complaints, and prioritise negative reviews.")
-
 connected, status_message = api_status()
-if connected:
-    st.success(f"API connected: {status_message}", icon="✅")
-else:
-    st.error(f"API unavailable at {API_URL}: {status_message}", icon="⚠️")
+heading, service = st.columns([4, 1], gap="large", vertical_alignment="center")
+with heading:
+    st.title("ReviewLens Malaysia")
+    st.caption("Analyse app feedback, spot recurring complaints, and prioritise negative reviews.")
+with service:
+    if connected:
+        st.success("Service ready", icon="✅")
+    else:
+        st.error("Service offline", icon="⚠️")
 
-st.subheader("Batch review analysis")
-upload_tab, paste_tab, sample_tab = st.tabs(["Upload CSV", "Paste reviews", "Use sample data"])
+if not connected:
+    st.caption(f"FastAPI is unavailable at {API_URL}: {status_message}")
 
-with upload_tab:
-    uploaded = st.file_uploader(
-        "CSV columns: text (required), app_name, review_date, thumbs_up_count",
-        type=["csv"],
-    )
-    if st.button("Analyse uploaded CSV", disabled=uploaded is None or not connected, type="primary"):
-        try:
-            st.session_state["analysis"] = analyse_csv(uploaded.getvalue(), uploaded.name)
-        except httpx2.HTTPError as exc:
-            st.error(f"Analysis failed: {exc}")
+with st.container(border=True):
+    st.subheader("Batch review analysis")
+    st.caption("Choose one input method. The included sample is synthetic and safe to explore.")
+    upload_tab, paste_tab, sample_tab = st.tabs(["Upload CSV", "Paste reviews", "Use sample data"])
 
-with paste_tab:
-    pasted = st.text_area("Enter one review per line", height=150)
-    if st.button("Analyse pasted reviews", disabled=not pasted.strip() or not connected):
-        rows = [line.strip() for line in pasted.splitlines() if line.strip()]
-        buffer = BytesIO()
-        pd.DataFrame({"text": rows}).to_csv(buffer, index=False)
-        try:
-            st.session_state["analysis"] = analyse_csv(buffer.getvalue(), "pasted_reviews.csv")
-        except httpx2.HTTPError as exc:
-            st.error(f"Analysis failed: {exc}")
+    with upload_tab:
+        uploaded = st.file_uploader(
+            "CSV columns: text (required), app_name, review_date, thumbs_up_count",
+            type=["csv"],
+        )
+        if st.button("Analyse uploaded CSV", disabled=uploaded is None or not connected, type="primary"):
+            try:
+                st.session_state["analysis"] = analyse_csv(uploaded.getvalue(), uploaded.name)
+            except httpx2.HTTPError as exc:
+                st.error(f"Analysis failed: {exc}")
 
-with sample_tab:
-    sample_frame = pd.read_csv(SAMPLE_PATH)
-    st.dataframe(sample_frame, hide_index=True, use_container_width=True)
-    if st.button("Analyse sample CSV", disabled=not connected):
-        try:
-            st.session_state["analysis"] = analyse_csv(SAMPLE_PATH.read_bytes(), SAMPLE_PATH.name)
-        except httpx2.HTTPError as exc:
-            st.error(f"Analysis failed: {exc}")
+    with paste_tab:
+        pasted = st.text_area("Enter one review per line", height=150)
+        if st.button("Analyse pasted reviews", disabled=not pasted.strip() or not connected, type="primary"):
+            rows = [line.strip() for line in pasted.splitlines() if line.strip()]
+            buffer = BytesIO()
+            pd.DataFrame({"text": rows}).to_csv(buffer, index=False)
+            try:
+                st.session_state["analysis"] = analyse_csv(buffer.getvalue(), "pasted_reviews.csv")
+            except httpx2.HTTPError as exc:
+                st.error(f"Analysis failed: {exc}")
+
+    with sample_tab:
+        sample_frame = pd.read_csv(SAMPLE_PATH)
+        st.caption(f"{len(sample_frame)} example reviews covering positive, neutral, and negative feedback.")
+        if st.button("Analyse sample CSV", disabled=not connected, type="primary"):
+            try:
+                st.session_state["analysis"] = analyse_csv(SAMPLE_PATH.read_bytes(), SAMPLE_PATH.name)
+            except httpx2.HTTPError as exc:
+                st.error(f"Analysis failed: {exc}")
+        with st.expander("Preview sample CSV"):
+            st.dataframe(sample_frame, hide_index=True, width="stretch")
 
 analysis = st.session_state.get("analysis")
 if analysis:
     summary = analysis["sentiment_summary"]
-    columns = st.columns(4)
-    columns[0].metric("Reviews", summary["total_reviews"])
+    st.subheader("Analysis overview")
+    columns = st.columns(4, gap="medium")
+    columns[0].metric("Reviews", summary["total_reviews"], border=True)
     for column, label in zip(columns[1:], ("negative", "neutral", "positive"), strict=True):
-        column.metric(label.title(), summary["counts"].get(label, 0))
+        column.metric(label.title(), summary["counts"].get(label, 0), border=True)
 
-    st.subheader("Sentiment distribution")
-    chart_frame = pd.DataFrame.from_dict(summary["counts"], orient="index", columns=["reviews"])
-    st.bar_chart(chart_frame, color="#2563eb")
+    sentiment_column, complaint_column = st.columns([3, 2], gap="large")
+    with sentiment_column:
+        st.markdown("#### Sentiment distribution")
+        sentiment_frame = pd.DataFrame(
+            {
+                "sentiment": ["Negative", "Neutral", "Positive"],
+                "reviews": [summary["counts"].get(label, 0) for label in ("negative", "neutral", "positive")],
+            }
+        )
+        st.vega_lite_chart(
+            sentiment_frame,
+            {
+                "mark": {"type": "bar", "cornerRadiusEnd": 6, "tooltip": True},
+                "encoding": {
+                    "x": {
+                        "field": "sentiment",
+                        "type": "nominal",
+                        "sort": ["Negative", "Neutral", "Positive"],
+                        "axis": {"title": None, "labelAngle": 0},
+                    },
+                    "y": {
+                        "field": "reviews",
+                        "type": "quantitative",
+                        "axis": {"title": "Reviews", "tickMinStep": 1},
+                    },
+                    "color": {
+                        "field": "sentiment",
+                        "type": "nominal",
+                        "scale": {
+                            "domain": ["Negative", "Neutral", "Positive"],
+                            "range": ["#dc2626", "#64748b", "#16a34a"],
+                        },
+                        "legend": None,
+                    },
+                },
+            },
+            height=260,
+            width="stretch",
+            alt="Bar chart showing the number of negative, neutral, and positive reviews.",
+        )
+
+    with complaint_column:
+        st.markdown("#### Complaint areas")
+        complaint_areas = analysis["complaint_areas"]
+        if complaint_areas:
+            complaint_frame = pd.DataFrame(
+                [
+                    (area.replace("_", " ").capitalize(), count)
+                    for area, count in sorted(complaint_areas.items(), key=lambda item: item[1], reverse=True)
+                ],
+                columns=["complaint area", "reviews"],
+            )
+            st.vega_lite_chart(
+                complaint_frame,
+                {
+                    "mark": {"type": "bar", "cornerRadiusEnd": 6, "tooltip": True},
+                    "encoding": {
+                        "y": {
+                            "field": "complaint area",
+                            "type": "nominal",
+                            "sort": "-x",
+                            "axis": {"title": None, "labelLimit": 170},
+                        },
+                        "x": {
+                            "field": "reviews",
+                            "type": "quantitative",
+                            "axis": {"title": "Reviews", "tickMinStep": 1},
+                        },
+                        "color": {"value": "#3b82f6"},
+                    },
+                },
+                height=260,
+                width="stretch",
+                alt="Horizontal bar chart showing negative reviews by complaint area.",
+            )
+        else:
+            st.info("No negative complaint areas were found.")
 
     negative_rows = analysis["prioritised_negative_reviews"]
     st.subheader("Prioritised negative reviews")
     if negative_rows:
-        negative_table = prediction_table(negative_rows)
-        st.dataframe(
-            negative_table[
-                [
-                    "row_number",
-                    "text",
-                    "complaint_area",
-                    "negative_probability",
-                    "priority_score",
-                    "most_negative_sentence",
-                ]
-            ],
-            hide_index=True,
-            use_container_width=True,
-        )
+        for row in negative_rows[:5]:
+            complaint_area = str(row["complaint_area"]).replace("_", " ").capitalize()
+            with st.container(border=True):
+                st.markdown(f"**Row {row['row_number']} · {complaint_area}**")
+                st.write(row["text"])
+                st.caption(
+                    f"Priority {float(row['priority_score']):.3f} · "
+                    f"Negative probability {float(row['probabilities']['negative']):.3f}"
+                )
+                evidence = row.get("most_negative_sentence")
+                if evidence and evidence != row["text"]:
+                    st.caption(f"Supporting evidence: {evidence}")
+        if len(negative_rows) > 5:
+            st.caption(f"Showing the 5 highest-priority reviews out of {len(negative_rows)}.")
     else:
         st.info("No reviews were predicted as negative.")
-
-    st.subheader("Complaint areas")
-    complaint_areas = analysis["complaint_areas"]
-    if complaint_areas:
-        st.bar_chart(pd.DataFrame.from_dict(complaint_areas, orient="index", columns=["reviews"]))
-    else:
-        st.info("No negative complaint areas were found.")
 
     analysed_frame = prediction_table(analysis["results"])
     st.download_button(
@@ -149,21 +228,28 @@ if analysis:
         analysed_frame.to_csv(index=False).encode(),
         file_name="reviewlens_analysis.csv",
         mime="text/csv",
+        type="primary",
     )
 
 st.divider()
-st.subheader("Quick review check")
-quick_text = st.text_area("Review text", key="quick_review", height=100)
-if st.button("Check review", disabled=not quick_text.strip() or not connected):
-    try:
-        response = httpx2.post(
-            f"{API_URL}/api/v1/predict",
-            json={"text": quick_text},
-            timeout=REQUEST_TIMEOUT,
-        )
-        response.raise_for_status()
-        result = response.json()["results"][0]
-        st.metric("Predicted sentiment", result["label"].title(), f"{result['confidence']:.1%} confidence")
-        st.json(result["probabilities"])
-    except httpx2.HTTPError as exc:
-        st.error(f"Prediction failed: {exc}")
+with st.expander("Quick single-review check"):
+    st.caption("Use this for a fast prediction without preparing a CSV.")
+    quick_text = st.text_area("Review text", key="quick_review", height=100)
+    if st.button("Check review", disabled=not quick_text.strip() or not connected):
+        try:
+            response = httpx2.post(
+                f"{API_URL}/api/v1/predict",
+                json={"text": quick_text},
+                timeout=REQUEST_TIMEOUT,
+            )
+            response.raise_for_status()
+            result = response.json()["results"][0]
+            st.metric(
+                "Predicted sentiment",
+                result["label"].title(),
+                f"{result['confidence']:.1%} confidence",
+                border=True,
+            )
+            st.json(result["probabilities"])
+        except httpx2.HTTPError as exc:
+            st.error(f"Prediction failed: {exc}")

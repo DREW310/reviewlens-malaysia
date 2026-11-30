@@ -22,20 +22,23 @@ ReviewLens assigns temporary row numbers. Source review IDs and usernames are ne
 ## Architecture
 
 ```mermaid
-flowchart LR
-    subgraph Training
+flowchart TB
+    subgraph Training["1. Offline model build"]
+        direction LR
         A[Private labelled data] --> B[Group-aware split]
-        B --> C[Model comparison]
-        C --> D[Selected pipeline]
-        D --> E[Model artifact]
+        B --> C[Compare three models]
+        C --> D[(model.joblib)]
     end
 
-    subgraph Application
-        F[Streamlit] -->|HTTP| G[FastAPI]
-        G --> E
-        E --> H[Predictions and summaries]
-        H --> I[CSV download]
+    subgraph Application["2. Batch review analysis"]
+        direction LR
+        E[CSV or JSON] --> F[Streamlit]
+        F -->|HTTP| G[FastAPI]
+        G --> H[Predictions and summaries]
+        H --> I[Dashboard and CSV]
     end
+
+    D -. loaded at startup .-> G
 ```
 
 FastAPI is the only inference source. Streamlit sends CSV and JSON requests over HTTP and does not load the model itself. For full reviews, the service predicts each sentence, averages the class probabilities, and keeps the sentence with the highest negative probability as supporting evidence.
