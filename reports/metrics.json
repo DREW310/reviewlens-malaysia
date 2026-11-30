@@ -1,0 +1,103 @@
+{
+  "model_name": "tfidf_calibrated_linear_svm",
+  "test_macro_f1": 0.7740134261873393,
+  "test_macro_f1_95_ci": {
+    "lower": 0.6925258313608094,
+    "upper": 0.8458614794815487,
+    "method": "2,000-repetition review-group bootstrap"
+  },
+  "test_accuracy": 0.7777777777777778,
+  "per_class": {
+    "negative": {
+      "precision": 0.7575757575757576,
+      "recall": 0.6944444444444444,
+      "f1": 0.7246376811594203,
+      "support": 36
+    },
+    "neutral": {
+      "precision": 0.7352941176470589,
+      "recall": 0.6944444444444444,
+      "f1": 0.7142857142857143,
+      "support": 36
+    },
+    "positive": {
+      "precision": 0.8292682926829268,
+      "recall": 0.9444444444444444,
+      "f1": 0.8831168831168831,
+      "support": 36
+    }
+  },
+  "confusion_matrix_labels": [
+    "negative",
+    "neutral",
+    "positive"
+  ],
+  "confusion_matrix": [
+    [
+      25,
+      8,
+      3
+    ],
+    [
+      7,
+      25,
+      4
+    ],
+    [
+      1,
+      1,
+      34
+    ]
+  ],
+  "test_rows": 108,
+  "test_review_groups": 95,
+  "artifact_size_bytes": 50826,
+  "split_summary": {
+    "train": {
+      "rows": 345,
+      "review_groups": 305,
+      "class_counts": {
+        "negative": 115,
+        "neutral": 115,
+        "positive": 115
+      }
+    },
+    "validation": {
+      "rows": 87,
+      "review_groups": 76,
+      "class_counts": {
+        "negative": 29,
+        "neutral": 29,
+        "positive": 29
+      }
+    },
+    "test": {
+      "rows": 108,
+      "review_groups": 95,
+      "class_counts": {
+        "negative": 36,
+        "neutral": 36,
+        "positive": 36
+      }
+    },
+    "shared_review_groups": {
+      "train_validation": 0,
+      "train_test": 0,
+      "validation_test": 0
+    }
+  },
+  "validation_comparison": {
+    "dummy_most_frequent": {
+      "macro_f1": 0.16666666666666666,
+      "accuracy": 0.3333333333333333
+    },
+    "tfidf_logistic_regression": {
+      "macro_f1": 0.8070347842877634,
+      "accuracy": 0.8045977011494253
+    },
+    "tfidf_calibrated_linear_svm": {
+      "macro_f1": 0.8517282577349318,
+      "accuracy": 0.8505747126436781
+    }
+  }
+}

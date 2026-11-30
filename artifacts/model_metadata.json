@@ -1,0 +1,28 @@
+{
+  "model_name": "tfidf_calibrated_linear_svm",
+  "model_type": "TF-IDF with calibrated Linear SVM",
+  "model_version": "1.0.0",
+  "artifact_version": 1,
+  "training_data_sha256": "e1fd910e402087c66717c30841a148fd7b2ed45c371b143f42913fab2af07228",
+  "split_seed": 6323,
+  "supported_labels": [
+    "negative",
+    "neutral",
+    "positive"
+  ],
+  "training_date": "2026-11-30",
+  "creation_timestamp": "2026-11-30T09:37:10.107561+00:00",
+  "artifact_size_bytes": 50826,
+  "package_versions": {
+    "joblib": "1.6.0",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "scikit-learn": "1.9.1"
+  },
+  "selection_reason": "Selected Linear SVM because its calibrated validation macro-F1 exceeded Logistic Regression by 0.0447; sigmoid calibration used a group-disjoint subset of training data.",
+  "test_macro_f1": 0.7740134261873393,
+  "test_macro_f1_95_ci": [
+    0.6925258313608094,
+    0.8458614794815487
+  ]
+}

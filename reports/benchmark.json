@@ -1,0 +1,27 @@
+{
+  "python_version": "3.12.16",
+  "model_version": "1.0.0",
+  "machine": {
+    "platform": "macOS-26.2-arm64-arm-64bit",
+    "machine": "arm64",
+    "processor": "arm"
+  },
+  "repetitions": {
+    "model_load": 10,
+    "single_review": 100,
+    "batch_100_reviews": 30
+  },
+  "model_loading": {
+    "median_ms": 2.2844,
+    "p95_ms": 524.526
+  },
+  "single_review_inference": {
+    "median_ms": 0.8065,
+    "p95_ms": 0.889
+  },
+  "batch_100_review_inference": {
+    "median_ms": 3.1508,
+    "p95_ms": 3.359
+  },
+  "artifact_size_bytes": 50826
+}
