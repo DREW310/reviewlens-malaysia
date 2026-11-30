@@ -27,18 +27,16 @@ flowchart TB
         direction LR
         A[Private labelled data] --> B[Group-aware split]
         B --> C[Compare three models]
-        C --> D[(model.joblib)]
+        C --> D[(Saved model)]
     end
 
     subgraph Application["2. Batch review analysis"]
         direction LR
         E[CSV or JSON] --> F[Streamlit]
-        F -->|HTTP| G[FastAPI]
+        F -->|HTTP| G[FastAPI loads saved model]
         G --> H[Predictions and summaries]
         H --> I[Dashboard and CSV]
     end
-
-    D -. loaded at startup .-> G
 ```
 
 FastAPI is the only inference source. Streamlit sends CSV and JSON requests over HTTP and does not load the model itself. For full reviews, the service predicts each sentence, averages the class probabilities, and keeps the sentence with the highest negative probability as supporting evidence.
